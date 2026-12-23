@@ -17,17 +17,28 @@ public static class ChatClients
 
         var responses = new OpenAIClient(apiKey).GetResponsesClient();
         var models = builder.Configuration.GetSection("OpenAI");
+        var serviceTier = models["ServiceTier"];
 
-        builder.Services.AddChatClient(CreateChatClient(responses, models["Model"]!))
+        builder.Services.AddChatClient(CreateChatClient(responses, models["Model"]!, serviceTier))
             .UseFunctionInvocation(configure: ConfigureTools);
-        builder.Services.AddKeyedChatClient(Advanced, CreateChatClient(responses, models["AdvancedModel"]!))
+        builder.Services.AddKeyedChatClient(Advanced, CreateChatClient(responses, models["AdvancedModel"]!, serviceTier))
             .UseFunctionInvocation(configure: ConfigureTools);
     }
 
     // Uses OpenAI's Responses API. The conversation is kept by the agent
     // session on our side, so OpenAI does not need to store the responses.
-    private static IChatClient CreateChatClient(ResponsesClient responses, string model) =>
-        responses.AsIChatClientWithStoredOutputDisabled(model);
+    // Instead, we get the model's reasoning in encrypted form and send it back.
+    private static IChatClient CreateChatClient(ResponsesClient responses, string model, string? serviceTier) =>
+        responses.AsIChatClient(model)
+            .AsBuilder()
+            .ConfigureOptions(options => options.RawRepresentationFactory = _ => new CreateResponseOptions
+            {
+                StoredOutputEnabled = false,
+                IncludedProperties = { IncludedResponseProperty.ReasoningEncryptedContent },
+                // E.g. "priority": faster but more expensive. Empty: the default of the OpenAI project.
+                ServiceTier = string.IsNullOrEmpty(serviceTier) ? default(ResponseServiceTier?) : new ResponseServiceTier(serviceTier),
+            })
+            .Build();
 
     // Passes tool errors (e.g. a broken JavaScript snippet) to the model,
     // so it can correct its call.
