@@ -1,6 +1,7 @@
 using Flights42.AiServer.A2ui;
 using Flights42.AiServer.AgUi;
 using Flights42.AiServer.Bookings;
+using Flights42.AiServer.Guards;
 using Flights42.AiServer.Prompts;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Hosting;
@@ -21,7 +22,9 @@ public static class TicketingAgent
             var bookings = sp.GetRequiredService<BookingTools>();
             var hotelAgent = sp.GetRequiredKeyedService<AIAgent>(HotelAgent.Name);
 
-            return sp.GetRequiredService<IChatClient>()
+            var chatClient = sp.GetRequiredService<IChatClient>();
+
+            return chatClient
                 .AsAIAgent(
                     name: name,
                     instructions: Prompt.Load("ticketing-agent", "a2ui-instructions"),
@@ -35,6 +38,11 @@ public static class TicketingAgent
                     ])
                 .AsBuilder()
                 .UseLogging()
+                // Before UseA2uiUserActions: the guards only check what the user wrote.
+                .UseInputGuards(
+                    new BlockedWordsGuard(),
+                    new OffTopicGuard(chatClient),
+                    new PromptInjectionGuard(chatClient))
                 .UseA2uiUserActions()
                 .Use(agent => new ToolSuspensionAgent(agent, sp.GetRequiredService<ToolSuspension>()))
                 .Build(sp);
