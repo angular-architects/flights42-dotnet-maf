@@ -27,6 +27,20 @@ dotnet run --project src/Flights42.AiServer
 The server listens on <http://localhost:3001> and can be used with the frontend
 as a replacement for the Mastra server.
 
+## MCP Apps
+
+By default, the `ticketingAgent` gets hotels from the `hotelAgent`. With the
+feature flag `McpApps:Enabled`, it uses the hotels MCP server of the Mastra
+version instead, which brings its own user interface (MCP App):
+
+1. In the Flights42 repository (Angular and Mastra), set `USE_MCP` to `true` in
+   `feature-flags/feature-flags.ts`.
+2. There, start the MCP server with `npm run mcp-server`.
+3. In this repository, set `McpApps:Enabled` to `true` in
+   `src/Flights42.AiServer/appsettings.json`.
+4. Start this server as described above.
+5. In the Flights42 repository, start the Angular client with `npm run frontend`.
+
 ## Evals
 
 The evals call the real model and use the same API key:
@@ -38,3 +52,5 @@ dotnet test
 ## Differences to the Mastra version
 
 - For simplicity, the dashboard does not cache specs.
+- The model writes A2UI 1.0 as JSON instead of A2UI Express, as there was no
+  official A2UI Express support for .NET at the time of writing.

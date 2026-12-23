@@ -2,6 +2,7 @@ using Flights42.AiServer.A2ui;
 using Flights42.AiServer.AgUi;
 using Flights42.AiServer.Bookings;
 using Flights42.AiServer.Guards;
+using Flights42.AiServer.McpApps;
 using Flights42.AiServer.Prompts;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Hosting;
@@ -15,29 +16,45 @@ public static class TicketingAgent
 
     public static void AddTicketingAgent(this IHostApplicationBuilder builder)
     {
+        // With MCP Apps, hotels come from an MCP server instead of the hotelAgent.
+        var mcpApps = builder.Configuration.GetSection("McpApps");
+        var useMcpApps = mcpApps.GetValue<bool>("Enabled");
+
         // Scoped: a new agent per request, so its tools can use per-request
         // services such as ToolSuspension and the typed HttpClient FlightApi.
         builder.AddAIAgent(Name, (sp, name) =>
         {
             var bookings = sp.GetRequiredService<BookingTools>();
-            var hotelAgent = sp.GetRequiredKeyedService<AIAgent>(HotelAgent.Name);
-
             var chatClient = sp.GetRequiredService<IChatClient>();
 
-            return chatClient
+            List<AITool> tools =
+            [
+                AIFunctionFactory.Create(bookings.FindBookedFlights, "findBookedFlightsTool"),
+                AIFunctionFactory.Create(bookings.BookFlight, "bookFlightTool"),
+                AIFunctionFactory.Create(bookings.CancelFlight, "cancelFlightTool"),
+                AIFunctionFactory.Create(A2uiTools.RenderA2ui, A2uiTools.RenderToolName),
+            ];
+            if (!useMcpApps)
+            {
+                tools.Add(sp.GetRequiredKeyedService<AIAgent>(HotelAgent.Name).AsAIFunction());
+            }
+
+            var pipeline = chatClient
                 .AsAIAgent(
                     name: name,
-                    instructions: Prompt.Load("ticketing-agent", "a2ui-instructions"),
-                    tools:
-                    [
-                        AIFunctionFactory.Create(bookings.FindBookedFlights, "findBookedFlightsTool"),
-                        AIFunctionFactory.Create(bookings.BookFlight, "bookFlightTool"),
-                        AIFunctionFactory.Create(bookings.CancelFlight, "cancelFlightTool"),
-                        AIFunctionFactory.Create(A2uiTools.RenderA2ui, A2uiTools.RenderToolName),
-                        hotelAgent.AsAIFunction(),
-                    ])
+                    instructions: Prompt.Load("ticketing-agent", useMcpApps ? "hotels-mcp" : "hotels", "a2ui-instructions"),
+                    tools: tools)
                 .AsBuilder()
-                .UseLogging()
+                .UseLogging();
+
+            if (useMcpApps)
+            {
+                pipeline
+                    .UseLiveEvents(sp.GetRequiredService<LiveEvents>())
+                    .UseMcpApps(new McpServer("hotels", mcpApps["HotelsUrl"]!));
+            }
+
+            return pipeline
                 // Before UseA2uiUserActions: the guards only check what the user wrote.
                 .UseInputGuards(
                     new BlockedWordsGuard(),

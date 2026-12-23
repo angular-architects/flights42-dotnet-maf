@@ -4,8 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Experimental APIs: MEAI001/MAAI001 (interrupts, session store), OPENAI001 (Responses API) -->
-    <NoWarn>$(NoWarn);MEAI001;MAAI001;OPENAI001</NoWarn>
+    <!-- Experimental APIs: MEAI001/MAAI001 (interrupts, session store), OPENAI001 (Responses API), MCPEXP002 (MCP tool results) -->
+    <NoWarn>$(NoWarn);MEAI001;MAAI001;OPENAI001;MCPEXP002</NoWarn>
     <UserSecretsId>c4fdef2e-5bcc-4de2-8e5c-97eb632dc8f2</UserSecretsId>
   </PropertyGroup>
 
@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.29.0-preview.261207.1" />
     <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
     <PackageReference Include="Microsoft.Agents.AI.Workflows" Version="1.29.0" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
   </ItemGroup>
 
   <ItemGroup>
