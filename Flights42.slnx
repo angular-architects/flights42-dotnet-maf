@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Flights42.AiServer/Flights42.AiServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Flights42.AiServer.Evals/Flights42.AiServer.Evals.csproj" />
+  </Folder>
+</Solution>
