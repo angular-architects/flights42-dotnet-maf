@@ -21,7 +21,7 @@ Alternatively, set the environment variable `OPENAI_API_KEY`.
 ## Starting
 
 ```bash
-dotnet run --project src/Flights42.AiServer
+dotnet watch --project src/Flights42.AiServer
 ```
 
 The server listens on <http://localhost:3001> and can be used with the frontend
