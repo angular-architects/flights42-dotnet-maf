@@ -1,4 +1,5 @@
 using AGUI.Abstractions;
+using Flights42.AiServer;
 using Flights42.AiServer.Agents;
 using Flights42.AiServer.AgUi;
 using Flights42.AiServer.Bookings;
@@ -49,6 +50,7 @@ var app = builder.Build();
 
 app.UseCors(cors => cors.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
 
+app.MapInfo();
 app.MapAgents();
 app.MapBookings();
 app.MapCharts();
